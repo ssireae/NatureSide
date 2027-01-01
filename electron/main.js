@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, clipboard, protocol, net, Menu, Tray, nativeImage, dialog, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, protocol, net, Menu, Tray, nativeImage, dialog, screen, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -102,7 +102,25 @@ const { createStreamResolver } = require('./streamResolver');
 const { createAudioCache } = require('./audioCache');
 const { createLyricsService } = require('./lyrics');
 const { createDownloadManager, sanitizeFileName } = require('./downloadManager');
-const { attachYTMusicAuthCapture, setAuthCaptureCallback } = require('./ytmusic-view');
+const {
+  validateAndSaveYTMusicSession,
+  importFromFirefoxProfile,
+  clearYTMusicSession,
+  createPairingManager,
+  createExternalBrowserAuth,
+} = require('./ytmusic-view');
+const ytmPairing = createPairingManager();
+const ytmExternalAuth = createExternalBrowserAuth({
+  userDataPath: USER_DATA,
+  verifyFn: (auth) => innertube.verifyAuthSession(auth),
+  computeSapisidHashFn: innertube.computeSapisidHash,
+  onFocusApp: () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  },
+});
 const { createDiscordRpcManager } = require('./discordRpc');
 const { createScrobbler } = require('./scrobbler');
 const { createListenTogetherRelay } = require('./listenTogetherRelay');
@@ -514,7 +532,7 @@ function startMobileServer() {
     return /android|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile|phone|tablet/i.test(ua);
   }
 
-  serverApp.use(express.json());
+  serverApp.use(express.json({ limit: '1mb' }));
   serverApp.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Range, x-access-code');
@@ -1028,6 +1046,66 @@ function startMobileServer() {
       res.json({ title: resolved.title || 'ytmusic', url: resolved.url });
     } catch (err) {
       res.status(500).json({ error: err.message });
+    }
+  });
+
+  const isLoopbackAuthReq = (req) => {
+    const ip = String(req.socket?.remoteAddress || '');
+    const host = String(req.hostname || '').toLowerCase();
+    return (
+      (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') &&
+      (host === '127.0.0.1' || host === 'localhost')
+    );
+  };
+
+  serverApp.get('/api/auth/pairing-info', (req, res) => {
+    if (!isLoopbackAuthReq(req)) {
+      return res.status(403).json({ error: 'Localhost only.' });
+    }
+    return res.json({
+      app: 'NatureSide',
+      ready: true,
+      pairingActive: ytmPairing.hasActiveSession(),
+    });
+  });
+
+  serverApp.post('/api/auth/pair', async (req, res) => {
+    if (!isLoopbackAuthReq(req)) {
+      return res.status(403).json({ error: 'Localhost only.' });
+    }
+    try {
+      const codeCheck = ytmPairing.verifyAndConsume(req.body?.code);
+      if (!codeCheck.ok) {
+        return res.status(403).json({ success: false, error: codeCheck.error });
+      }
+      const result = await validateAndSaveYTMusicSession({
+        userDataPath: USER_DATA,
+        cookies: Array.isArray(req.body?.cookies) ? req.body.cookies : null,
+        rawInput: typeof req.body?.rawInput === 'string' ? req.body.rawInput : '',
+        authUser: req.body?.authUser ?? '0',
+        verifyFn: (auth) => innertube.verifyAuthSession(auth),
+        computeSapisidHashFn: innertube.computeSapisidHash,
+      });
+      if (!result.success) {
+        return res.status(400).json(result);
+      }
+      sendToMain('ytm:auth-changed', {
+        hasAuth: true,
+        accountName: result.accountName,
+        channelHandle: result.channelHandle,
+        source: 'extension',
+      });
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.focus();
+      }
+      return res.json({
+        success: true,
+        accountName: result.accountName,
+        channelHandle: result.channelHandle,
+      });
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err?.message || 'Pairing failed.' });
     }
   });
 
@@ -1961,44 +2039,164 @@ ipcMain.handle('stats:get-overview', () => {
   return overview;
 });
 
-// ── Refresh Login (On-demand isolated window, closed right after capture) ───
-ipcMain.handle('refresh-login', async () => {
-  return new Promise((resolve) => {
-    const authWindow = new BrowserWindow({
-      width: 1000,
-      height: 700,
-      title: 'YouTube Music Login',
-      autoHideMenuBar: true,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        partition: 'persist:ytmusic',
-      },
+// ── External Browser YouTube Music Auth (No embedded password window) ───────
+ipcMain.handle('ytm:get-external-browser-info', () => ytmExternalAuth.getBrowserInfo());
+
+ipcMain.handle('ytm:login-with-external-browser', async () => {
+  try {
+    const res = await ytmExternalAuth.start();
+    if (res?.success) {
+      ytmPairing.clearSession();
+      sendToMain('ytm:auth-changed', {
+        hasAuth: true,
+        accountName: res.accountName,
+        channelHandle: res.channelHandle,
+        source: 'browser',
+      });
+    }
+    return res;
+  } catch (err) {
+    return { success: false, error: err?.message || 'External browser login failed.' };
+  }
+});
+
+ipcMain.handle('ytm:cancel-external-browser-login', () => {
+  ytmExternalAuth.cancel();
+  return { ok: true };
+});
+
+ipcMain.handle('ytm:open-external-login', () => {
+  shell.openExternal('https://music.youtube.com');
+  return { ok: true };
+});
+
+ipcMain.handle('ytm:create-pairing-session', async () => {
+  if (!mobileServerInstance) startMobileServer();
+  if (serverReadyPromise) {
+    await Promise.race([serverReadyPromise, new Promise((r) => setTimeout(r, 1500))]);
+  }
+  const ses = ytmPairing.createSession();
+  return { ...ses, port: SERVER_PORT };
+});
+
+ipcMain.handle('ytm:clear-pairing-session', () => {
+  ytmPairing.clearSession();
+  return { ok: true };
+});
+
+ipcMain.handle('ytm:import-session', async (_, { rawInput = '', authUser = null } = {}) => {
+  try {
+    const res = await validateAndSaveYTMusicSession({
+      userDataPath: USER_DATA,
+      rawInput,
+      authUser,
+      verifyFn: (auth) => innertube.verifyAuthSession(auth),
+      computeSapisidHashFn: innertube.computeSapisidHash,
     });
+    if (res.success) {
+      ytmPairing.clearSession();
+      sendToMain('ytm:auth-changed', {
+        hasAuth: true,
+        accountName: res.accountName,
+        channelHandle: res.channelHandle,
+        source: 'manual',
+      });
+    }
+    return res;
+  } catch (err) {
+    return { success: false, error: err?.message || 'Failed to import YouTube Music session.' };
+  }
+});
 
-    const ses = authWindow.webContents.session;
-    ses.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36');
-
-    let headersCaptured = false;
-    attachYTMusicAuthCapture(ses, USER_DATA);
-    setAuthCaptureCallback(() => {
-      if (headersCaptured) return;
-      headersCaptured = true;
-      setTimeout(() => {
-        if (!authWindow.isDestroyed()) authWindow.close();
-        resolve({ success: true });
-      }, 800);
+ipcMain.handle('ytm:pick-and-import-cookies-file', async () => {
+  try {
+    const picked = await dialog.showOpenDialog(mainWindow, {
+      title: 'Select cookies.txt or cookie export file',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Cookies Files', extensions: ['txt', 'json'] },
+        { name: 'All Files', extensions: ['*'] },
+      ],
     });
-
-    authWindow.on('closed', () => {
-      if (!headersCaptured) {
-        setAuthCaptureCallback(null);
-        resolve({ success: false, message: 'Window closed before login completed' });
-      }
+    if (picked.canceled || !picked.filePaths?.[0]) {
+      return { canceled: true, success: false };
+    }
+    const content = fs.readFileSync(picked.filePaths[0], 'utf8');
+    const res = await validateAndSaveYTMusicSession({
+      userDataPath: USER_DATA,
+      rawInput: content,
+      verifyFn: (auth) => innertube.verifyAuthSession(auth),
+      computeSapisidHashFn: innertube.computeSapisidHash,
     });
+    if (res.success) {
+      ytmPairing.clearSession();
+      sendToMain('ytm:auth-changed', {
+        hasAuth: true,
+        accountName: res.accountName,
+        channelHandle: res.channelHandle,
+        source: 'file',
+      });
+    }
+    return res;
+  } catch (err) {
+    return { success: false, error: err?.message || 'Failed to read cookie file.' };
+  }
+});
 
-    authWindow.loadURL('https://music.youtube.com');
+ipcMain.handle('ytm:import-firefox', async () => {
+  try {
+    const Database = require('better-sqlite3');
+    const res = await importFromFirefoxProfile({
+      userDataPath: USER_DATA,
+      DatabaseCtor: Database,
+      verifyFn: (auth) => innertube.verifyAuthSession(auth),
+      computeSapisidHashFn: innertube.computeSapisidHash,
+    });
+    if (res.success) {
+      ytmPairing.clearSession();
+      sendToMain('ytm:auth-changed', {
+        hasAuth: true,
+        accountName: res.accountName,
+        channelHandle: res.channelHandle,
+        source: 'firefox',
+      });
+    }
+    return res;
+  } catch (err) {
+    return { success: false, error: err?.message || 'Firefox import failed.' };
+  }
+});
+
+ipcMain.handle('ytm:logout', async () => {
+  ytmExternalAuth.cancel();
+  ytmPairing.clearSession();
+  const res = await clearYTMusicSession({
+    userDataPath: USER_DATA,
+    projectRoot: path.join(__dirname, '..'),
+    isPackaged: app.isPackaged,
+    clearEmbeddedPartitionFn: async () => {
+      const s = session.fromPartition('persist:ytmusic');
+      await s.clearStorageData();
+    },
   });
+  sendToMain('ytm:auth-changed', { hasAuth: false });
+  return res;
+});
+
+ipcMain.handle('ytm:open-extension-folder', async () => {
+  const extDir = app.isPackaged
+    ? path.join(process.resourcesPath, 'companion-extension')
+    : path.join(__dirname, '..', 'companion-extension');
+  if (fs.existsSync(extDir)) {
+    await shell.openPath(extDir);
+  }
+  return { ok: fs.existsSync(extDir), path: extDir };
+});
+
+// Legacy refresh-login IPC delegates cleanly to the external-browser Connect modal (never embeds a password window)
+ipcMain.handle('refresh-login', async () => {
+  sendToMain('ytm:open-connect-modal');
+  return { success: false, delegatedToModal: true };
 });
 
 let gpuCrashCount = 0;
@@ -2187,6 +2385,7 @@ app.on('window-all-closed', () => {
 app.on('will-quit', () => {
   app.isQuitting = true;
   closeMiniPlayerWindow();
+  try { ytmExternalAuth.cancel(); } catch (_) {}
   try { listeningTracker.stopTracking(false); } catch (_) {}
   try { discordRpc.clearPresence(); } catch (_) {}
   try { discordRpc.disconnect(); } catch (_) {}

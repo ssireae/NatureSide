@@ -1238,6 +1238,47 @@ async function setSongLikeStatus(videoId, liked = true, authOpts = {}) {
   return { ok: true };
 }
 
+async function verifyAuthSession(auth = {}) {
+  if (!auth?.hasAuth || !auth?.cookieHeader || !auth?.sapisid) {
+    return {
+      ok: false,
+      error: 'Missing required YouTube login cookies (__Secure-3PAPISID / SAPISID).',
+    };
+  }
+  try {
+    const menuData = await innertubeRequest('account/account_menu', {}, { auth, useAuth: true, timeoutMs: 9000 });
+    const header = menuData?.actions?.[0]?.openPopupAction?.popup?.multiPageMenuRenderer?.header?.activeAccountHeaderRenderer;
+    if (header) {
+      const accountName = runsToText(header.accountName) || 'YouTube Music';
+      const rawHandle = runsToText(header.channelHandle) || '';
+      const channelHandle = rawHandle && !rawHandle.includes('@gmail.') && !rawHandle.includes('.')
+        ? rawHandle
+        : (rawHandle.startsWith('@') ? rawHandle : '');
+      return { ok: true, accountName, channelHandle };
+    }
+  } catch (err) {
+    if (err?.status === 401 || err?.status === 403) {
+      return {
+        ok: false,
+        error: 'Session was rejected by YouTube (401/403). Sign in again at music.youtube.com and re-import.',
+      };
+    }
+  }
+
+  try {
+    const likedData = await innertubeRequest('browse', { browseId: 'FEmusic_liked_videos' }, { auth, useAuth: true, timeoutMs: 9000 });
+    const headerTitle = runsToText(likedData?.header?.musicDetailHeaderRenderer?.title);
+    if (headerTitle) {
+      return { ok: true, accountName: 'YouTube Music', channelHandle: '' };
+    }
+  } catch (_) {}
+
+  return {
+    ok: false,
+    error: 'Could not verify an active YouTube Music session. Make sure you are signed in at music.youtube.com first.',
+  };
+}
+
 module.exports = {
   CLIENTS,
   loadAuthContext,
@@ -1252,6 +1293,7 @@ module.exports = {
   getNext,
   getLikedAndHistory,
   setSongLikeStatus,
+  verifyAuthSession,
   parseDurationSeconds,
   hasVisitorData: () => Boolean(cachedVisitorData),
 };

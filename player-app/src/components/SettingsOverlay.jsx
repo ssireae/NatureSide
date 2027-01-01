@@ -112,6 +112,7 @@ export default function SettingsOverlay({
   onSetGraphicsMode,
   hasAuth,
   onRefreshLogin,
+  onLogoutYtm,
   onStartSync,
   isSyncing,
 }) {
@@ -497,8 +498,20 @@ export default function SettingsOverlay({
                 className="flex-1 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer hover:brightness-110"
                 style={{ background: 'var(--md-surface-container)' }}
               >
-                {hasAuth ? 'Refresh' : 'Sign In'}
+                {hasAuth ? 'Account' : 'Login'}
               </button>
+              {hasAuth && onLogoutYtm && (
+                <button
+                  type="button"
+                  title="Log out of YouTube Music"
+                  aria-label="Log out YouTube Music"
+                  onClick={onLogoutYtm}
+                  className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 cursor-pointer hover:brightness-110"
+                  style={{ background: 'rgba(239, 68, 68, 0.14)', color: '#fca5a5' }}
+                >
+                  <LogOut size={12} /> Log Out
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onStartSync}

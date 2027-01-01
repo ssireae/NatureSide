@@ -34,6 +34,7 @@ const StatsView = lazy(() => import('./components/StatsView'));
 const NowPlayingOverlay = lazy(() => import('./components/NowPlayingOverlay'));
 const SettingsOverlay = lazy(() => import('./components/SettingsOverlay'));
 const PlaylistPickerModal = lazy(() => import('./components/PlaylistPickerModal'));
+const ConnectYTMModal = lazy(() => import('./components/ConnectYTMModal'));
 const SupportModal = lazy(() => import('./components/SupportModal'));
 const FeedbackPromptModal = lazy(() => import('./components/FeedbackPromptModal'));
 const ActiveLyricsCaption = lazy(() => import('./components/LyricsPanel').then(module => ({
@@ -347,6 +348,8 @@ export default function App() {
   const mountFullscreen = fullscreenPhase !== 'closed';
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState('appearance');
+  const [connectModalOpen, setConnectModalOpen] = useState(false);
+  const [connectRetrySync, setConnectRetrySync] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [usageHours, setUsageHours] = useState(() => loadFeedbackState().accumulatedSec / 3600);
@@ -519,10 +522,18 @@ export default function App() {
     }).catch(() => {});
     const offOpen = window.api?.miniPlayer?.onOpenChanged?.((isOpen) => setMiniPlayerOpen(Boolean(isOpen)));
     const offLib = window.api?.onLibraryUpdated?.(() => refreshLikedSongs());
+    const offAuthChanged = window.api?.ytm?.onAuthChanged?.((info) => {
+      setHasAuth(Boolean(info?.hasAuth));
+    });
+    const offOpenConnect = window.api?.ytm?.onOpenConnectModal?.(() => {
+      setConnectModalOpen(true);
+    });
     return () => {
       active = false;
       offOpen?.();
       offLib?.();
+      offAuthChanged?.();
+      offOpenConnect?.();
     };
   }, [refreshLikedSongs]);
 
@@ -1237,7 +1248,8 @@ export default function App() {
             onToggleTogetherLive={handleToggleTogetherLive}
             onOpenTogether={() => setCurrentView('jam')}
             hasAuth={hasAuth}
-            onRefreshLogin={() => window.api.refreshLogin().then((r) => { if (r?.success) setHasAuth(true); })}
+            onRefreshLogin={() => { setConnectRetrySync(false); setConnectModalOpen(true); }}
+            onLogoutYtm={() => window.api?.ytm?.logout?.().then(() => setHasAuth(false))}
             onStartSync={handleStartSync}
             isSyncing={downloader.syncState.isRunning}
             prefs={prefs}
@@ -1432,6 +1444,7 @@ export default function App() {
                 syncState={downloader.syncState}
                 activeCount={downloader.activeCount}
                 onRetrySync={handleStartSync}
+                onOpenConnect={() => { setConnectRetrySync(true); setConnectModalOpen(true); }}
                 onPauseAll={downloader.pauseAll}
                 onOpenDownloads={() => setCurrentView('downloads')}
                 onDismiss={() => setDismissedSyncBanner(true)}
@@ -1717,7 +1730,8 @@ export default function App() {
               runtimeConfig={runtimeConfig}
               onSetGraphicsMode={(mode) => window.api?.runtime?.setGraphicsMode?.(mode, true)}
               hasAuth={hasAuth}
-              onRefreshLogin={() => window.api.refreshLogin().then((r) => { if (r?.success) setHasAuth(true); })}
+              onRefreshLogin={() => { setConnectRetrySync(false); setConnectModalOpen(true); }}
+              onLogoutYtm={() => window.api?.ytm?.logout?.().then(() => setHasAuth(false))}
               onStartSync={handleStartSync}
               isSyncing={downloader.syncState.isRunning}
             />
@@ -1732,6 +1746,25 @@ export default function App() {
               onClose={() => setPlaylistPickerSong(null)}
               onToggleSong={handleToggleSongInPlaylist}
               onCreateAndAdd={handleCreateAndAddSongToPlaylist}
+            />
+          </Suspense>
+        )}
+
+        {isElectron && connectModalOpen && (
+          <Suspense fallback={null}>
+            <ConnectYTMModal
+              open={connectModalOpen}
+              hasAuth={hasAuth}
+              onClose={() => { setConnectModalOpen(false); setConnectRetrySync(false); }}
+              onConnected={() => {
+                setHasAuth(true);
+                if (connectRetrySync) {
+                  setConnectRetrySync(false);
+                  handleStartSync();
+                }
+              }}
+              onLoggedOut={() => setHasAuth(false)}
+              onStartSync={handleStartSync}
             />
           </Suspense>
         )}

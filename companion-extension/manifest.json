@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "NatureSide Connect",
+  "version": "1.0.0",
+  "description": "Safely pairs your logged-in YouTube Music browser session with the NatureSide desktop player over localhost without entering any Google password inside the app.",
+  "permissions": [
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://*.youtube.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Connect to NatureSide"
+  }
+}

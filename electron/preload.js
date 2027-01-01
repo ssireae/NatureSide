@@ -44,6 +44,27 @@ contextBridge.exposeInMainWorld('api', {
     prefetch: (videoIds) => ipcRenderer.invoke('ytm:prefetch', videoIds),
     prewarmStreams: (videoIds) => ipcRenderer.invoke('ytm:prewarm-streams', videoIds),
     getAuthStatus: () => ipcRenderer.invoke('ytm:auth-status'),
+    getExternalBrowserInfo: () => ipcRenderer.invoke('ytm:get-external-browser-info'),
+    loginWithExternalBrowser: () => ipcRenderer.invoke('ytm:login-with-external-browser'),
+    cancelExternalBrowserLogin: () => ipcRenderer.invoke('ytm:cancel-external-browser-login'),
+    openExternalLogin: () => ipcRenderer.invoke('ytm:open-external-login'),
+    createPairingSession: () => ipcRenderer.invoke('ytm:create-pairing-session'),
+    clearPairingSession: () => ipcRenderer.invoke('ytm:clear-pairing-session'),
+    importSession: (payload) => ipcRenderer.invoke('ytm:import-session', payload),
+    pickAndImportCookiesFile: () => ipcRenderer.invoke('ytm:pick-and-import-cookies-file'),
+    importFromFirefox: () => ipcRenderer.invoke('ytm:import-firefox'),
+    logout: () => ipcRenderer.invoke('ytm:logout'),
+    openExtensionFolder: () => ipcRenderer.invoke('ytm:open-extension-folder'),
+    onAuthChanged: (callback) => {
+      const handler = (_, payload) => callback(payload);
+      ipcRenderer.on('ytm:auth-changed', handler);
+      return () => ipcRenderer.removeListener('ytm:auth-changed', handler);
+    },
+    onOpenConnectModal: (callback) => {
+      const handler = () => callback();
+      ipcRenderer.on('ytm:open-connect-modal', handler);
+      return () => ipcRenderer.removeListener('ytm:open-connect-modal', handler);
+    },
   },
 
   // Lyrics & Audio Cache

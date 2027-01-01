@@ -48,6 +48,10 @@
       {
         "from": "icon.png",
         "to": "icon.png"
+      },
+      {
+        "from": "companion-extension",
+        "to": "companion-extension"
       }
     ],
     "win": {

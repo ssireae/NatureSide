@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NatureSide Connect</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 320px;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #111318;
+      color: #eef1f7;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .title { font-size: 14px; font-weight: 700; margin: 0; }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      color: #b7c0cf;
+    }
+    .badge.ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .badge.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .card {
+      background: #1a1d25;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #c2cad8;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #9ba5b7;
+      margin-bottom: 5px;
+    }
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: #0d0f14;
+      color: #fff;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      outline: none;
+    }
+    input:focus { border-color: #34d399; }
+    .btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: #34d399; color: #052e1c; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      background: rgba(255,255,255,0.08);
+      color: #eef1f7;
+      margin-top: 8px;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      min-height: 16px;
+    }
+    .status.ok { color: #6ee7b7; }
+    .status.err { color: #fca5a5; }
+    .advanced {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #8f99ad;
+    }
+    .advanced input {
+      margin-top: 4px;
+      font-size: 12px;
+      letter-spacing: normal;
+      text-transform: none;
+      padding: 6px 9px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1 class="title">NatureSide Connect</h1>
+    <span id="yt-badge" class="badge">Checking...</span>
+  </div>
+
+  <div class="card" id="yt-hint">
+    Reads only <strong>.youtube.com</strong> session cookies and sends them directly to your local NatureSide desktop app on <code>127.0.0.1</code>.
+  </div>
+
+  <label for="pair-code">8-Character Pairing Code (from NatureSide)</label>
+  <input id="pair-code" type="text" maxlength="10" placeholder="ABCD2345" autocomplete="off" />
+
+  <button id="connect-btn" class="btn btn-primary" disabled>Connect to NatureSide</button>
+  <button id="open-ytm-btn" class="btn btn-secondary">Open music.youtube.com</button>
+
+  <div id="status-msg" class="status"></div>
+
+  <details class="advanced">
+    <summary>Local App Port (default 3000)</summary>
+    <input id="port-input" type="number" min="1024" max="65535" value="3000" />
+  </details>
+
+  <script src="popup.js"></script>
+</body>
+</html>

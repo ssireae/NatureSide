@@ -100,7 +100,13 @@ NatureSide submits ratings (`1–5`) and optional comments directly to a Google 
   - **Same Wi-Fi Apps (Built-in):** Uses the built-in relay at `ws://<local-ip>:3000/ws` right away—or open the **Same Wi-Fi Link** QR code for mobile browsers.
   - **Internet Rooms (`wss://` Relay):** Deploy [`relay-server/`](./relay-server/README.md) once to Cloudflare Workers (`npx wrangler deploy`) for a free permanent `wss://` URL (or run `node relay-server/server.js`), add it under **Relay Server**, and share your 8-character Room Code anywhere. Each app streams audio independently with host join approval, track suggestions, host transfer, and synchronized buffer barrier playback.
 
-### 3. Support & Donations
+### 3. Optional YouTube Music Sign-In (External Browser — Zero Passwords in App)
+- Search, playback, downloads, lyrics, local playlists, and Listen Together work completely in **Guest Mode** with no login required.
+- To sync personal Liked Songs and History, click **Account Menu → Login** inside NatureSide:
+  - **1-Click External Browser Login:** Opens your real installed Chrome, Edge, or Brave browser directly to Google's official login page, captures only your verified YouTube Music cookies locally, closes the temporary browser session automatically, and lets you **Log Out** cleanly anytime.
+  - **Manual / Extension / Firefox:** Also supports importing Netscape `cookies.txt`, Chrome DevTools `Copy as cURL`, Firefox profile cookies, or the optional open-source [`companion-extension/`](./companion-extension/README.md).
+
+### 4. Support & Donations
 Update `buyMeACoffeeUrl` in [`player-app/src/config/community.js`](./player-app/src/config/community.js), [`FUNDING.yml`](./.github/FUNDING.yml), and replace [`player-app/public/support-qr.png`](./player-app/public/support-qr.png) with your QR image if needed.
 
 ---
@@ -129,6 +135,7 @@ NatureSide/
 ├── electron/          # Electron main process, IPC handlers, audio cache, SQLite DB, lyrics, Discord RPC
 ├── player-app/        # React 19 + Vite + Tailwind CSS UI and community config
 ├── relay-server/      # Optional Cloudflare Worker DO & Node WebSocket relay for internet Listen Together rooms
+├── companion-extension/ # Optional open-source Chrome/Edge pairing extension
 ├── bin/               # Local external binaries placeholder (see bin/README.md)
 ├── TERMS.md           # Terms of Use, Legal Disclaimer, Privacy & DMCA notice
 └── .github/           # GitHub FUNDING config, issue templates, and PR template

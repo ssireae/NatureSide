@@ -76,6 +76,7 @@ export default function TitleBar({
   onOpenTogether,
   hasAuth = true,
   onRefreshLogin,
+  onLogoutYtm,
   onStartSync,
   isSyncing = false,
   prefs,
@@ -912,7 +913,7 @@ export default function TitleBar({
                     <div>
                       <p className="text-xs font-bold leading-tight">YouTube Music</p>
                       <p className="text-[11px]" style={{ color: 'var(--md-on-surface-variant)' }}>
-                        {hasAuth ? 'Session active' : 'Guest browsing'}
+                        {hasAuth ? 'Logged in · External browser' : 'Guest mode · Optional login'}
                       </p>
                     </div>
                   </div>
@@ -930,8 +931,22 @@ export default function TitleBar({
                       color: 'var(--md-on-surface)',
                     }}
                   >
-                    {hasAuth ? 'Refresh Login' : 'Sign In'}
+                    {hasAuth ? 'Switch' : 'Login'}
                   </button>
+                  {hasAuth && onLogoutYtm && (
+                    <button
+                      type="button"
+                      title="Log out and clear saved YouTube Music cookies"
+                      onClick={() => { setAccountMenuOpen(false); onLogoutYtm(); }}
+                      className="py-1.5 px-2.5 rounded-xl text-[11px] font-semibold cursor-pointer m3-transition hover:brightness-110"
+                      style={{
+                        background: 'rgba(239, 68, 68, 0.14)',
+                        color: '#fca5a5',
+                      }}
+                    >
+                      Log Out
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => { setAccountMenuOpen(false); onStartSync?.(); }}

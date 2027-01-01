@@ -5,6 +5,7 @@ export default function DownloadProgress({
   syncState,
   activeCount = 0,
   onRetrySync,
+  onOpenConnect,
   onPauseAll,
   onOpenDownloads,
   onDismiss,
@@ -20,6 +21,10 @@ export default function DownloadProgress({
   if (!showProgress && !isDone) return null;
 
   const handleRefreshLogin = async () => {
+    if (onOpenConnect) {
+      onOpenConnect();
+      return;
+    }
     if (isRefreshingAuth) return;
     setIsRefreshingAuth(true);
     try {

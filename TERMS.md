@@ -39,6 +39,7 @@ NatureSide is published exclusively for **personal, non-commercial, educational,
 NatureSide is built to operate directly on your computer without maintainer-hosted tracking or media servers:
 
 - **No Maintainer Tracking or Ads:** NatureSide contains no ads, no third-party behavioral analytics, and never sells or shares personal data.
+- **No Passwords Inside the App:** NatureSide never opens an embedded password login form for Google accounts. Optional YouTube Music login runs inside your real external browser or imports user-provided session cookies cleanly, and you can log out at any time.
 - **Local-Only Data:** Authentication cookies (`browser.json`, `cookies.txt`), optional tokens (`apple_token.json`, `integrations.json`), listening statistics (`listening_stats.db`), playlists, and offline audio caches are stored locally on your machine (for packaged builds, inside your user profile directory `%APPDATA%\NatureSide`) and remain under your control.
 - **Direct Upstream Connections:** When streaming, searching, fetching lyrics, or enabling integrations (Discord Rich Presence, ListenBrainz Scrobbler, or the optional anonymous 1–5 star Google Form feedback submission), your client communicates directly with those external endpoints only when initiated or configured by you.
 
