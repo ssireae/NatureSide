@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' media: https: data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' media: https: data:;" />
+  <title>NatureSide Mini Player</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      user-select: none;
+    }
+
+    :root {
+      --bg: rgba(20, 20, 26, 0.94);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: rgba(248, 250, 252, 0.62);
+      --lyric: #e2e8f0;
+      --pill: rgba(255, 255, 255, 0.10);
+      --pill-hover: rgba(255, 255, 255, 0.18);
+      --accent: #a78bfa;
+      --accent-fg: #111116;
+    }
+
+    body.light {
+      --bg: rgba(246, 246, 250, 0.95);
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: rgba(15, 23, 42, 0.58);
+      --lyric: #1e293b;
+      --pill: rgba(15, 23, 42, 0.08);
+      --pill-hover: rgba(15, 23, 42, 0.15);
+      --accent-fg: #ffffff;
+    }
+
+    .shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 6px;
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px 13px;
+      overflow: hidden;
+      color: var(--text);
+      will-change: transform, opacity;
+      -webkit-app-region: drag;
+    }
+
+    .no-drag { -webkit-app-region: no-drag; }
+
+    .art-btn {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: none;
+      padding: 0;
+      flex-shrink: 0;
+      background: var(--pill);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+    .art-btn:hover { transform: scale(1.03); }
+    .art-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .art-fallback { color: var(--muted); }
+
+    .meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .artist {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .lyric {
+      margin-top: 2px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-height: 16px;
+      line-height: 1.3;
+      transition: opacity 0.2s ease;
+    }
+    .lyric.idle {
+      color: var(--muted);
+      font-weight: 500;
+      opacity: 0.72;
+    }
+
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      height: 100%;
+      flex-shrink: 0;
+      gap: 4px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .play-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button.icon-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+    button.icon-btn:hover {
+      background: var(--pill-hover);
+      color: var(--text);
+    }
+
+    button.ctrl-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: var(--pill);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+    button.ctrl-btn:hover { background: var(--pill-hover); }
+    button.ctrl-btn:active { transform: scale(0.93); }
+
+    button.play-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-fg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: filter 0.14s ease, transform 0.12s ease;
+    }
+    button.play-btn:hover { filter: brightness(1.08); }
+    button.play-btn:active { transform: scale(0.93); }
+
+    .seek-track {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 5px;
+      height: 6px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .seek-bg {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--pill);
+      overflow: hidden;
+      transition: height 0.12s ease;
+    }
+    .seek-track:hover .seek-bg { height: 4px; }
+    .seek-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.18s linear;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="card" id="card">
+      <button type="button" class="art-btn no-drag" id="focusBtn" title="Focus NatureSide window">
+        <img id="artImg" alt="" style="display:none;" />
+        <svg id="artFallback" class="art-fallback" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+        </svg>
+      </button>
+
+      <div class="meta">
+        <div class="title" id="titleText">Nothing playing</div>
+        <div class="artist" id="artistText">Pick a song in NatureSide</div>
+        <div class="lyric idle" id="lyricText">Drag to move · Synced lyrics appear here</div>
+      </div>
+
+      <div class="controls-col no-drag">
+        <div class="top-actions">
+          <button type="button" class="icon-btn" id="expandBtn" title="Open main window" aria-label="Open main window">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="closeBtn" title="Close mini player" aria-label="Close mini player">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="play-controls">
+          <button type="button" class="ctrl-btn" id="prevBtn" title="Previous" aria-label="Previous track">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="19 20 9 12 19 4 19 20" /><rect x="5" y="4" width="2.5" height="16" rx="1" />
+            </svg>
+          </button>
+          <button type="button" class="play-btn" id="playBtn" title="Play / Pause" aria-label="Play or pause">
+            <svg id="playIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            <svg id="pauseIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+              <rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+          </button>
+          <button type="button" class="ctrl-btn" id="nextBtn" title="Next" aria-label="Next track">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 4 15 12 5 20 5 4" /><rect x="16.5" y="4" width="2.5" height="16" rx="1" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="seek-track no-drag" id="seekTrack" title="Click to seek">
+        <div class="seek-bg">
+          <div class="seek-fill" id="seekFill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const cardEl = document.getElementById('card');
+    const titleEl = document.getElementById('titleText');
+    const artistEl = document.getElementById('artistText');
+    const lyricEl = document.getElementById('lyricText');
+    const artImg = document.getElementById('artImg');
+    const artFallback = document.getElementById('artFallback');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const seekFill = document.getElementById('seekFill');
+    const seekTrack = document.getElementById('seekTrack');
+
+    let currentDuration = 0;
+    let lastArtSrc = '';
+    let activeCardAnim = null;
+
+    function runCardAnimation(payload = {}) {
+      if (!cardEl || typeof cardEl.animate !== 'function') return;
+      if (activeCardAnim) {
+        try { activeCardAnim.cancel(); } catch (_) {}
+        activeCardAnim = null;
+      }
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const phase = payload.phase || 'enter-from-main';
+      const dx = Math.max(-44, Math.min(44, Number(payload.dx) || 0));
+      const dy = Math.max(-34, Math.min(34, Number(payload.dy) || 0));
+
+      if (phase === 'enter-from-main') {
+        cardEl.style.opacity = '';
+        cardEl.style.transform = '';
+        activeCardAnim = cardEl.animate(
+          [
+            { opacity: 0.12, transform: `translate3d(${dx}px, ${dy}px, 0px) scale(1.24)` },
+            { opacity: 1, transform: 'translate3d(0px, 0px, 0px) scale(1)' },
+          ],
+          { duration: reduced ? 1 : 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+        );
+      } else if (phase === 'expand-to-main') {
+        activeCardAnim = cardEl.animate(
+          [
+            { opacity: 1, transform: 'translate3d(0px, 0px, 0px) scale(1)' },
+            { opacity: 0, transform: `translate3d(${dx}px, ${dy}px, 0px) scale(1.24)` },
+          ],
+          { duration: reduced ? 1 : 210, easing: 'cubic-bezier(0.32, 0.08, 0.24, 1)', fill: 'forwards' }
+        );
+      } else if (phase === 'shrink-close') {
+        activeCardAnim = cardEl.animate(
+          [
+            { opacity: 1, transform: 'translate3d(0px, 0px, 0px) scale(1)' },
+            { opacity: 0, transform: 'translate3d(0px, 6px, 0px) scale(0.76)' },
+          ],
+          { duration: reduced ? 1 : 180, easing: 'cubic-bezier(0.32, 0.08, 0.24, 1)', fill: 'forwards' }
+        );
+      }
+    }
+
+    function applyState(s) {
+      if (!s) return;
+      document.body.classList.toggle('light', Boolean(s.isLight));
+      if (s.accentColor) {
+        document.documentElement.style.setProperty('--accent', s.accentColor);
+      }
+
+      titleEl.textContent = s.title || 'Nothing playing';
+      artistEl.textContent = s.artist || 'Pick a song in NatureSide';
+
+      if (s.lyricText) {
+        lyricEl.textContent = s.lyricText;
+        lyricEl.classList.remove('idle');
+      } else {
+        lyricEl.textContent = s.title ? 'Live lyric sync ready' : 'Drag to move · Synced lyrics appear here';
+        lyricEl.classList.add('idle');
+      }
+
+      const art = s.albumArt || '';
+      if (art !== lastArtSrc) {
+        lastArtSrc = art;
+        if (art) {
+          artImg.src = art;
+          artImg.style.display = 'block';
+          artFallback.style.display = 'none';
+        } else {
+          artImg.removeAttribute('src');
+          artImg.style.display = 'none';
+          artFallback.style.display = 'block';
+        }
+      }
+
+      const playing = Boolean(s.isPlaying);
+      playIcon.style.display = playing ? 'none' : 'block';
+      pauseIcon.style.display = playing ? 'block' : 'none';
+
+      currentDuration = Number(s.duration) || 0;
+      const cur = Math.max(0, Number(s.currentTime) || 0);
+      const pct = currentDuration > 0 ? Math.min(100, (cur / currentDuration) * 100) : 0;
+      seekFill.style.width = pct.toFixed(2) + '%';
+    }
+
+    document.getElementById('playBtn').addEventListener('click', () => window.miniApi?.sendAction('toggle-play'));
+    document.getElementById('prevBtn').addEventListener('click', () => window.miniApi?.sendAction('prev'));
+    document.getElementById('nextBtn').addEventListener('click', () => window.miniApi?.sendAction('next'));
+    document.getElementById('expandBtn').addEventListener('click', () => window.miniApi?.sendAction('focus-main'));
+    document.getElementById('focusBtn').addEventListener('click', () => window.miniApi?.sendAction('focus-main'));
+    document.getElementById('closeBtn').addEventListener('click', () => window.miniApi?.sendAction('close'));
+
+    seekTrack.addEventListener('click', (e) => {
+      if (!currentDuration || currentDuration <= 0) return;
+      const rect = seekTrack.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      window.miniApi?.sendAction('seek', { time: ratio * currentDuration });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        window.miniApi?.sendAction('toggle-play');
+      } else if (e.key === 'Escape') {
+        window.miniApi?.sendAction('close');
+      }
+    });
+
+    window.miniApi?.onState(applyState);
+    window.miniApi?.onAnimate(runCardAnimation);
+    window.miniApi?.notifyReady();
+  </script>
+</body>
+</html>

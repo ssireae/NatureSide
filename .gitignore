@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+player-app/node_modules/
+
+# Build outputs
+dist-react/
+dist-app/
+dist/
+build/
+.vite/
+
+# User secrets, cookies & session tokens
+.env
+.env.*
+!.env.example
+cookies.txt
+headers.txt
+browser.json
+apple_token.json
+together-config.json
+integrations.json
+runtime-config.json
+
+# Local databases, media, caches & logs
+database.json
+library_metadata.json
+innertube-response.json
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+*.log
+*.backup
+*.bak
+MyMusic/
+AudioCache/
+yt-player-cache/
+temp_brave_profile/
+scratch/
+venv/
+
+# Bundled external executables & archives (download/place locally per bin/README.md)
+bin/*.exe
+bin/*.dll
+!bin/README.md
+*.exe
+*.zip
+*.mp4
+*.lnk
+
+# IDE / OS junk
+.vscode/
+.DS_Store
+Thumbs.db
