@@ -6,15 +6,25 @@
   </p>
 
   <p>
+    <a href="https://github.com/ssireae/NatureSide/releases"><img src="https://img.shields.io/github/v/release/ssireae/NatureSide?style=flat-square&color=1db954" alt="Latest Release" /></a>
     <img src="https://img.shields.io/badge/Electron-Desktop-47848F?style=flat-square&logo=electron&logoColor=white" alt="Electron" />
     <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
     <img src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
-    <img src="https://img.shields.io/badge/License-ISC-blue?style=flat-square" alt="License ISC" />
+    <a href="./TERMS.md"><img src="https://img.shields.io/badge/Terms%20%26%20Disclaimer-Read-orange?style=flat-square" alt="Terms & Disclaimer" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-ISC-blue?style=flat-square" alt="License ISC" /></a>
     <a href="https://buymeacoffee.com/pandafantazp">
       <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee" />
     </a>
   </p>
 </div>
+
+> [!WARNING]
+> <details>
+>   <summary>The use of NatureSide to access YouTube Music may violate YouTube's Terms of Service.</summary>
+>   <p>You use NatureSide at your own risk and are solely responsible for any consequences, including account warnings or restrictions, and compliance with local copyright laws. NatureSide's author and contributors are not liable for any claims, damages, or actions against your account. Offline features are intended strictly for personal, lawful use — never for redistribution or piracy. Read <a href="./TERMS.md">TERMS.md</a> before using this software.</p>
+> </details>
+>
+> YouTube Music is only available in [some countries and regions](https://support.google.com/youtubemusic/answer/6313540). NatureSide connects directly from your own device and does not bypass YouTube's regional limits.
 
 ---
 
@@ -115,18 +125,26 @@ Update `buyMeACoffeeUrl` in [`player-app/src/config/community.js`](./player-app/
 ## Repository Structure
 
 ```text
-natureside/
+NatureSide/
 ├── electron/          # Electron main process, IPC handlers, audio cache, SQLite DB, lyrics, Discord RPC
 ├── player-app/        # React 19 + Vite + Tailwind CSS UI and community config
 ├── relay-server/      # Optional Cloudflare Worker DO & Node WebSocket relay for internet Listen Together rooms
 ├── bin/               # Local external binaries placeholder (see bin/README.md)
+├── TERMS.md           # Terms of Use, Legal Disclaimer, Privacy & DMCA notice
 └── .github/           # GitHub FUNDING config, issue templates, and PR template
 ```
 
 ---
 
+> [!WARNING]
+> <h2>Legal Disclaimer</h2>
+> <p>This project is an independent, unofficial client and is <strong>not</strong> affiliated with, funded, authorized, or endorsed by YouTube, Google LLC, Apple Inc., Discord Inc., MetrolistGroup, or any of their affiliates and subsidiaries.</p>
+> <p>All trademarks, service marks, logos, and intellectual property rights referenced in this project belong strictly to their respective owners. Full terms, privacy details, and DMCA contact instructions are listed in <a href="./TERMS.md"><strong>TERMS.md</strong></a>.</p>
+
+---
+
 ## Contributing & License
 
-Pull requests and bug reports are welcome! Please read the issue templates in [`.github/ISSUE_TEMPLATE/`](./.github/ISSUE_TEMPLATE/) before opening a report.
+Pull requests and bug reports are welcome! Please read [TERMS.md](./TERMS.md) and the issue templates in [`.github/ISSUE_TEMPLATE/`](./.github/ISSUE_TEMPLATE/) before opening a report.
 
 Released under the [ISC License](./LICENSE).

@@ -3,9 +3,10 @@ import {
   X, Palette, SlidersHorizontal, Languages, Share2, HardDrive, Keyboard,
   Sun, Moon, Check, Volume2, RotateCcw, Trash2, Download, Upload,
   ExternalLink, RefreshCw, Eye, EyeOff, Cpu, MonitorDown, Loader2, Radio, ChevronDown, ChevronUp, LogIn, LogOut,
-  FolderOpen, Folder,
+  FolderOpen, Folder, AlertTriangle,
 } from 'lucide-react';
 import { isElectron } from '../utils/platform';
+import { COMMUNITY_CONFIG } from '../config/community';
 import {
   EQ_FREQUENCIES,
   EQ_PRESETS,
@@ -20,6 +21,7 @@ const TABS = [
   { id: 'integrations', label: 'Integrations', icon: Share2 },
   { id: 'storage', label: 'Storage & Data', icon: HardDrive },
   { id: 'desktop', label: 'Desktop & Keys', icon: Keyboard },
+  { id: 'legal', label: 'Terms & Legal', icon: AlertTriangle },
 ];
 
 const TRANSLATE_LANGUAGES = [
@@ -1566,6 +1568,79 @@ export default function SettingsOverlay({
                       </kbd>
                     </div>
                   ))}
+                </div>
+              </>
+            )}
+
+            {/* 7. TERMS & LEGAL */}
+            {activeTab === 'legal' && (
+              <>
+                <SectionHeading>YouTube Terms of Service &amp; Risk Notice</SectionHeading>
+                <div
+                  className="p-4 rounded-2xl border space-y-2.5"
+                  style={{
+                    background: isLight ? 'rgba(217, 119, 6, 0.08)' : 'rgba(251, 191, 36, 0.08)',
+                    borderColor: isLight ? 'rgba(217, 119, 6, 0.28)' : 'rgba(251, 191, 36, 0.25)',
+                  }}
+                >
+                  <p className="text-sm font-semibold flex items-center gap-2" style={{ color: isLight ? '#b45309' : '#fbbf24' }}>
+                    <AlertTriangle size={15} /> Third-Party Client Notice
+                  </p>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--md-on-surface)' }}>
+                    Using NatureSide to access YouTube Music may violate YouTube&apos;s Terms of Service. You use NatureSide strictly at your own risk and are solely responsible for any consequences, account actions, regional limits, and local copyright compliance.
+                  </p>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--md-on-surface-variant)' }}>
+                    Offline caching and save actions are intended solely for lawful, personal, non-commercial use — never for piracy or redistribution. Contributors accept zero liability for damages, claims, or account restrictions.
+                  </p>
+                </div>
+
+                <SectionHeading>Non-Affiliation &amp; Trademarks</SectionHeading>
+                <div
+                  className="p-4 rounded-2xl space-y-2"
+                  style={{ background: 'var(--md-surface-container)' }}
+                >
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--md-on-surface)' }}>
+                    NatureSide is an independent, unofficial open-source project and is <strong>not</strong> affiliated with, funded, authorized, or endorsed by YouTube, Google LLC, Apple Inc., Discord Inc., ListenBrainz, or MetrolistGroup.
+                  </p>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--md-on-surface-variant)' }}>
+                    All trademarks, service marks, album artwork, lyrics, and copyrights belong strictly to their respective owners.
+                  </p>
+                </div>
+
+                <SectionHeading>Zero-Server Privacy &amp; DMCA Contact</SectionHeading>
+                <div
+                  className="p-4 rounded-2xl space-y-3"
+                  style={{ background: 'var(--md-surface-container)' }}
+                >
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--md-on-surface-variant)' }}>
+                    NatureSide hosts no music files, runs no ads or tracking, and stores cookies, tokens, history, and downloaded tracks strictly locally on your computer. Listen Together shares playback metadata only while each app streams independently.
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openExternal(`${COMMUNITY_CONFIG.githubRepoUrl}/blob/main/TERMS.md`)}
+                      className="px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      style={{ background: 'var(--md-primary)', color: 'var(--md-on-primary)' }}
+                    >
+                      <ExternalLink size={12} /> Full Terms (TERMS.md)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openExternal(`${COMMUNITY_CONFIG.githubRepoUrl}/blob/main/LICENSE`)}
+                      className="px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      style={{ background: 'var(--md-surface-container-highest)' }}
+                    >
+                      <ExternalLink size={12} /> ISC License
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openExternal(`${COMMUNITY_CONFIG.githubRepoUrl}/issues/new?title=${encodeURIComponent('[Legal / DMCA] ')}`)}
+                      className="px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      style={{ background: 'var(--md-surface-container-highest)' }}
+                    >
+                      <ExternalLink size={12} /> DMCA / Legal Issue
+                    </button>
+                  </div>
                 </div>
               </>
             )}
